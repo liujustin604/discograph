@@ -38,6 +38,27 @@ DARK_MODE_CSS = """
 """
 
 
+def generate_colors(n: int) -> list[str]:
+    """Generate `n` visually distinct hex colors."""
+    if n <= len(COLORS):
+        return COLORS[:n]
+
+    colors = list(COLORS)
+    golden_ratio_conjugate = 0.618033988749895
+    hue = 0.0
+
+    for i in range(n - len(COLORS)):
+        hue = (hue + golden_ratio_conjugate) % 1.0
+        saturation = 0.65 + 0.25 * ((i % 3) / 2)
+        value = 0.75 + 0.20 * ((i // 3) % 2)
+        r, g, b = colorsys.hsv_to_rgb(hue, saturation, value)
+        colors.append(
+            f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}",
+        )
+
+    return colors
+
+
 def expr_size(x: float, s_min: float, k: float) -> float:
     """Calculate the expression size based on input value, minimum size,
     and a scaling factor (affine transformation).
@@ -197,37 +218,6 @@ def decorate_friend_connection(
             "selectionWidth": edge_data.get("selectionWidth", 4) + 2,
         },
     )
-
-
-def generate_colors(n: int) -> list[str]:
-    """Generate a list of `n` distinct hex colors.
-
-    Parameters
-    ----------
-    n : int
-        The number of colors to generate.
-
-    Returns
-    -------
-    list[str]
-        A list of `n` hex color strings.
-
-    """
-    if n <= len(COLORS):
-        return COLORS[:n]
-
-    colors = list(COLORS)
-    golden_ratio_conjugate = 0.618033988749895
-    hue = 0.0
-    for i in range(n - len(COLORS)):
-        hue = (hue + golden_ratio_conjugate) % 1.0
-        saturation = 0.65 + 0.25 * ((i % 3) / 2)
-        value = 0.75 + 0.20 * ((i // 3) % 2)
-        r, g, b = colorsys.hsv_to_rgb(hue, saturation, value)
-        colors.append(
-            f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}",
-        )
-    return colors
 
 
 def create_graph(mutual_friends: MutualFriends) -> tuple[nx.Graph, dict[str, str]]:
