@@ -1,3 +1,4 @@
+import colorsys
 from typing import TYPE_CHECKING
 
 import networkx as nx
@@ -198,6 +199,37 @@ def decorate_friend_connection(
     )
 
 
+def generate_colors(n: int) -> list[str]:
+    """Generate a list of `n` distinct hex colors.
+
+    Parameters
+    ----------
+    n : int
+        The number of colors to generate.
+
+    Returns
+    -------
+    list[str]
+        A list of `n` hex color strings.
+
+    """
+    if n <= len(COLORS):
+        return COLORS[:n]
+
+    colors = list(COLORS)
+    golden_ratio_conjugate = 0.618033988749895
+    hue = 0.0
+    for i in range(n - len(COLORS)):
+        hue = (hue + golden_ratio_conjugate) % 1.0
+        saturation = 0.65 + 0.25 * ((i % 3) / 2)
+        value = 0.75 + 0.20 * ((i // 3) % 2)
+        r, g, b = colorsys.hsv_to_rgb(hue, saturation, value)
+        colors.append(
+            f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}",
+        )
+    return colors
+
+
 def create_graph(mutual_friends: MutualFriends) -> tuple[nx.Graph, dict[str, str]]:
     """Create a NetworkX graph from mutual friends with community detection.
 
@@ -212,11 +244,6 @@ def create_graph(mutual_friends: MutualFriends) -> tuple[nx.Graph, dict[str, str
         A tuple containing the created NetworkX graph and a dictionary
         mapping friend IDs to their community colors.
 
-    Raises
-    ------
-    ValueError
-        If the number of detected communities exceeds the number of available colors.
-
     """
     graph: nx.Graph = nx.Graph()
     edges = [
@@ -228,15 +255,10 @@ def create_graph(mutual_friends: MutualFriends) -> tuple[nx.Graph, dict[str, str
     graph.add_edges_from(edges)
 
     communities = list(louvain_communities(graph, resolution=1.2))
-    if len(communities) > len(COLORS):
-        msg = (
-            f"Number of detected communities {(len(communities))} "
-            f"exceeds available colors {len(COLORS)}. "
-        )
-        raise ValueError(msg)
+    colors = generate_colors(len(communities))
 
     community_colors = {
-        member_id: COLORS[i]
+        member_id: colors[i]
         for i, community in enumerate(communities)
         for member_id in community
     }
